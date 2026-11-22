@@ -58,8 +58,65 @@ Table~\ref{tab:antenna-specifications}.
 \end{table}
 
 
-\subsection{choice and dimension of the antenna}
+\subsection{Analytical design of the rectangular patch}
 
+The antenna is designed using the classical transmission-line model
+for a rectangular microstrip patch antenna. The design frequency is
+$f_0=2.45~\mathrm{GHz}$, with an FR-4 substrate characterized by
+$\varepsilon_r=4.3$ and $h=1.6~\mathrm{mm}$.
+
+The width of the patch is first calculated using
+\begin{equation}
+W = \frac{c}{2f_0}
+\sqrt{\frac{2}{\varepsilon_r+1}},
+\end{equation}
+where $c$ is the speed of light. This gives
+\[
+W \approx 37.6~\mathrm{mm}.
+\]
+
+Because part of the electromagnetic field propagates in the air and
+part in the dielectric, the effective relative permittivity is
+approximated by
+\begin{equation}
+\varepsilon_{\mathrm{eff}} =
+\frac{\varepsilon_r+1}{2}
++
+\frac{\varepsilon_r-1}{2}
+\left(1+\frac{12h}{W}\right)^{-1/2}.
+\end{equation}
+
+The effective length of the patch is then
+\begin{equation}
+L_{\mathrm{eff}} =
+\frac{c}{2f_0\sqrt{\varepsilon_{\mathrm{eff}}}}.
+\end{equation}
+
+The fringing fields increase the electrical length of the patch. The
+correction is estimated with
+\begin{equation}
+\frac{\Delta L}{h}
+=
+0.412
+\frac{(\varepsilon_{\mathrm{eff}}+0.3)
+\left(\frac{W}{h}+0.264\right)}
+{(\varepsilon_{\mathrm{eff}}-0.258)
+\left(\frac{W}{h}+0.8\right)}.
+\end{equation}
+
+Consequently, the physical length is
+\begin{equation}
+L = L_{\mathrm{eff}} - 2\Delta L.
+\end{equation}
+
+For the selected substrate, the analytical calculation gives
+\[
+W \approx 37.6~\mathrm{mm},
+\qquad
+L \approx 29.2~\mathrm{mm}.
+\]
+These values are close to the dimensions used in the simulation:
+$W=37.71~\mathrm{mm}$ and $L=29.24~\mathrm{mm}$.
 
 \subsection{simulation methoddology}
 Like we said before we use EMerge to simulate the antenna. The simulation process involves several steps, including geometry creation, material assignment, meshing, and solving the electromagnetic fields. The software uses the finite element method (FEM) to solve Maxwell's equations and predict the antenna's performance.
