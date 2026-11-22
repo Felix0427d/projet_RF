@@ -118,5 +118,18 @@ L \approx 29.2~\mathrm{mm}.
 These values are close to the dimensions used in the simulation:
 $W=37.71~\mathrm{mm}$ and $L=29.24~\mathrm{mm}$.
 
+\subsubsection{reseau}
+For the two-element array, the spacing is chosen close to half a
+wavelength in free space:
+\begin{equation}
+\lambda_0 = \frac{c}{f_0},
+\qquad
+d \approx \frac{\lambda_0}{2}.
+\end{equation}
+
+At $2.45~\mathrm{GHz}$, $\lambda_0 \approx 122.4~\mathrm{mm}$,
+which gives $d \approx 61.2~\mathrm{mm}$. This explains the value
+$d=61~\mathrm{mm}$ used in the simulation.
+
 \subsection{simulation methoddology}
 Like we said before we use EMerge to simulate the antenna. The simulation process involves several steps, including geometry creation, material assignment, meshing, and solving the electromagnetic fields. The software uses the finite element method (FEM) to solve Maxwell's equations and predict the antenna's performance.
