@@ -88,10 +88,46 @@ change the measured phase. The program corrects a fixed phase difference
 between the channels. We still need to choose and test a known reference
 direction.
 
-\subsection{Code example}
+### \subsection{Code example}
 
+Next, we used the ESP32 and the ESP-NOW protocol to transmit data wirelessly. We configured the Wi-Fi channel to 7, corresponding to a frequency of \(2.442~\mathrm{GHz}\). The ESP32 operates in station mode, and Wi-Fi sleep mode is disabled to maintain continuous communication.
 
+The following code excerpt shows the main steps used to initialize ESP-NOW, configure the broadcast destination and transmit data packets at regular intervals.
 
-Le firmware de l'ESP32, il est où, wesh ?
+```cpp
+// Initialization
+WiFi.mode(WIFI_STA);
+WiFi.setSleep(false);
 
+esp_wifi_set_channel(7, WIFI_SECOND_CHAN_NONE);
+esp_now_init();
+
+// Configure the broadcast peer
+peer.peer_addr = broadcast_address;
+peer.channel = 7;
+peer.encrypt = false;
+esp_now_add_peer(&peer);
+
+// Configure the transmission rate
+esp_wifi_config_espnow_rate(WIFI_IF_STA, WIFI_PHY_RATE_6M);
+
+// Main loop
+while (true) {
+    sample_index = sequence % data_set_size;
+
+    packet.magic = packet_magic;
+    packet.sequence = sequence;
+    packet.sample_index = sample_index;
+    packet.value = data_set[sample_index];
+
+    esp_now_send(broadcast_address, &packet, sizeof(packet));
+
+    sequence++;
+    delay(250);
+}
+```
+
+Each packet contains a magic number, a sequence number, a sample index and the corresponding data value. The sample index cycles through the predefined dataset, while the sequence number is incremented after each transmission.
+
+The packets are sent using broadcast communication, meaning that any ESP-NOW device listening on the same Wi-Fi channel can receive them. A new packet is transmitted every 250 ms, corresponding to a transmission rate of 4 packets per second.
 \subsection{Results}
