@@ -104,6 +104,19 @@ and \(1~\mathrm{mm}\), respectively.
     \label{fig:antenna-layout}
 \end{figure}
 
+\subsection{Motivation and effect of the \(2\times1\) array}
+
+The \(2\times1\) array uses two patch elements fed by a common network. It
+was selected to increase the antenna directivity and gain compared with a
+single patch, while keeping the design relatively simple. With a symmetric
+feed, the fields from the two elements are intended to add constructively in
+the broadside direction, producing a more directional radiation pattern.
+
+The array also requires more substrate area and a feed network, and coupling
+between the elements can affect the input matching and bandwidth. The
+simulations in this report evaluate the array; a single-patch reference was
+not simulated, so the improvement over one patch has not been quantified.
+
 \subsection{EMerge simulation methodology}
 
 The geometry was built in Python and solved with EMerge using the finite
