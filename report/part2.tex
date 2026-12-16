@@ -11,7 +11,7 @@ Next, we used the Python library pyadi-iio (called \texttt{adi} in Python) to
 control the Pluto SDR. We used the Pluto to generate a simple continuous-wave
 (CW) signal and to receive radio samples. We changed settings such as the
 transmit and receive frequencies, sample rate, bandwidth and gain
-(\texttt{emission.py}; \texttt{lab1.py}).
+(\href{https://github.com/Felix0427d/projet_RF/blob/felix/emission.py}{\texttt{emission.py}}; \href{https://github.com/Felix0427d/projet_RF/blob/felix/lab\%201/lab1.py}{\texttt{lab1.py}}).
 
 This code excerpt shows how to generate a tone and capture receiver samples.
 The device URI depends on the laboratory setup.
@@ -34,7 +34,7 @@ was transmitting at about the right frequency.
 
 We also used an FFT to view the spectrum of samples received by the SDR. The
 live display uses a Hann window to reduce spectral leakage
-(\texttt{lab1.py}; \texttt{Spectrum\_Analysis.py}). The spectrum analyser
+(\href{https://github.com/Felix0427d/projet_RF/blob/felix/lab\%201/lab1.py}{\texttt{lab1.py}}; \href{https://github.com/Felix0427d/projet_RF/blob/felix/lab\%202/Spectrum_Analysis.py}{\texttt{Spectrum\_Analysis.py}}). The spectrum analyser
 measures the transmitted signal directly. The software FFT is calculated from
 the I/Q samples. The \(433~\mathrm{MHz}\) test was an early exercise and is
 separate from the later \(2.4~\mathrm{GHz}\) tests.
@@ -42,22 +42,61 @@ separate from the later \(2.4~\mathrm{GHz}\) tests.
 \subsection{Using the ESP32 as an independent transmitter}
 
 After these tests, we used an ESP32-C3 to send ESP-NOW packets and the Pluto
-SDR to receive them. The final firmware is in the \texttt{firmware} folder
-(\texttt{firmware.cpp}). The ESP32 sends unencrypted ESP-NOW broadcast frames
-on Wi-Fi channel 7, centred at \(2442~\mathrm{MHz}\), with a fixed PHY rate of
-\(6~\mathrm{Mbit/s}\) (OFDM). It sends one packet every \(250~\mathrm{ms}\).
-Each packet contains a magic number (\texttt{0x5246}), a 32-bit sequence
-number, a sample index and a test value taken from the table
-\(\{120, 240, 360, 480\}\). This let us receive a signal from a separate
-device instead of using the Pluto as both transmitter and receiver. Because
-the packets are short bursts separated by silence, a capture of the Pluto
-may or may not contain one; Phase 2 takes this into account.
+SDR to receive them. The ESP32 uses Wi-Fi channel 7, centred at
+\(2442~\mathrm{MHz}\), and sends one packet every \(250~\mathrm{ms}\). Each
+packet contains an identifier, a sequence number, a sample index and a test
+value (\texttt{firmware.cpp}). This let us receive a signal from a separate
+device instead of using the Pluto as both transmitter and receiver.
 
 The Pluto must be tuned to the ESP32 frequency and use a suitable sample rate
 and bandwidth. The raw-I/Q example shows how to capture samples
 (\texttt{data\_recovery.py}). Its default frequency is \(2.4~\mathrm{GHz}\);
 for ESP32 channel 7, it must be changed to \(2.442~\mathrm{GHz}\). Capturing
 the signal and decoding the ESP-NOW data are separate steps.
+
+\paragraph{Firmware.}
+The ESP32 operates in station mode on Wi-Fi channel 7, and Wi-Fi sleep mode is
+disabled to maintain continuous transmission. The following excerpt
+(\texttt{firmware.cpp}) shows the main steps used to initialize ESP-NOW,
+configure the broadcast destination and transmit packets at regular intervals.
+
+\begin{verbatim}
+// Initialization
+WiFi.mode(WIFI_STA);
+WiFi.setSleep(false);
+
+esp_wifi_set_channel(7, WIFI_SECOND_CHAN_NONE);
+esp_now_init();
+
+// Configure the broadcast peer
+peer.peer_addr = broadcast_address;
+peer.channel = 7;
+peer.encrypt = false;
+esp_now_add_peer(&peer);
+
+// Configure the transmission rate
+esp_wifi_config_espnow_rate(WIFI_IF_STA, WIFI_PHY_RATE_6M);
+
+// Main loop
+while (true) {
+    sample_index = sequence % data_set_size;
+
+    packet.magic = packet_magic;
+    packet.sequence = sequence;
+    packet.sample_index = sample_index;
+    packet.value = data_set[sample_index];
+
+    esp_now_send(broadcast_address, &packet, sizeof(packet));
+
+    sequence++;
+    delay(250);
+}
+\end{verbatim}
+
+The sample index cycles through the predefined dataset, while the sequence
+number is incremented after each transmission. The packets are sent by
+broadcast, so any ESP-NOW device listening on the same channel can receive
+them. One packet every \(250~\mathrm{ms}\) gives 4 packets per second.
 
 \subsection{Acquiring I/Q samples}
 
