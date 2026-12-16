@@ -210,6 +210,15 @@ to a \(-25~\mathrm{dBi}\) floor.
     \end{minipage}
 \end{figure}
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {picture/wifi_patch_array_1x2_3d_pattern.png}
+    \caption{Three-dimensional simulated radiation pattern of the
+    \(1\times2\) patch array.}
+    \label{fig:3d-pattern-array}
+\end{figure}
+
 \subsection{Manufacturing}
 
 The PCB was isolation-milled on the ECAM Cubiko machine using a
@@ -288,3 +297,13 @@ Finally, RF measurements with a vector network analyser would allow the
 simulation to be compared with the fabricated prototype. Radiation-pattern,
 gain and efficiency measurements should then be performed to confirm the
 complete antenna performance.
+
+A complementary reception test should compare the antenna with a broadband
+reference antenna over a frequency sweep, typically from \(1.5\) to
+\(3~\mathrm{GHz}\). The reference antenna should first be used to establish a
+baseline; the Wi-Fi antenna should then receive the same signal under the same
+conditions. If two versions of the designed antenna are available, they should
+also be tested in the same setup. Comparing the received level as a function
+of frequency would show how the antennas behave across the Wi-Fi band and
+help identify the frequency limits of the design. These measurements remain
+to be performed and are not included in the simulated results above.
