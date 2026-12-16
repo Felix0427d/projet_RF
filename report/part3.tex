@@ -2,7 +2,7 @@
 
 In Phase 2, we use the phase difference between two antennas to estimate the
 direction of arrival (DoA) of a signal. The current program uses two receive
-channels to estimate this angle (\texttt{decode.py}). It is a first step
+channels to estimate this angle (\texttt{decode\_V2.py}). It is a first step
 towards beamforming and source tracking. It is not yet a complete system.
 
 \subsection{Principle of phase-based direction estimation}
@@ -36,47 +36,41 @@ depends on the antenna spacing, calibration and angle range.
 \subsection{Two-channel acquisition and signal processing}
 
 The program sets up two receive channels and reads both signals at the same
-time. It uses a \(2.437~\mathrm{GHz}\) signal, a sample rate of
-\(2~\mathrm{MSample/s}\) and buffers of \(16{,}384\) samples
-(\texttt{decode.py}). The receiver is tuned \(200~\mathrm{kHz}\) below the
-expected signal frequency. This moves the tone away from zero frequency in
-the sampled signal.
+time. It is tuned to \(2.442~\mathrm{GHz}\), the Wi-Fi channel 7 used by the
+ESP32, with a sample rate of \(3~\mathrm{MSample/s}\) and buffers of
+\(2^{18}\) samples (\texttt{decode\_V2.py}). One buffer lasts about
+\(87~\mathrm{ms}\), which makes it likely to contain at least part of a packet
+sent every \(250~\mathrm{ms}\).
 
-For each buffer, the program applies a Hann window and computes an FFT for
-each channel. It then finds the strongest frequency bin in the selected band.
-Let \(X_1[k]\) and \(X_2[k]\) be the complex FFT values from channels 1 and 2
-at bin \(k\). We multiply one value by the complex conjugate of the other:
+Since the ESP32 transmits only short bursts, the program keeps only the
+samples where the signal is present, that is, where the total power of the two
+channels exceeds a threshold. Let \(x_1[n]\) and \(x_2[n]\) be the complex
+samples of channels 1 and 2. We multiply one by the complex conjugate of the
+other and sum over the selected samples:
 \[
-    C[k] = X_2[k]X_1^{*}[k],
+    C = \sum_{n \in \mathcal{S}} x_2[n]\,x_1^{*}[n],
 \]
-Here, \(X_1^{*}[k]\) is the complex conjugate of \(X_1[k]\). The phase
-difference is the angle of this product:
+Here, \(\mathcal{S}\) is the set of samples above the threshold and
+\(x_1^{*}[n]\) is the complex conjugate of \(x_1[n]\). The phase difference
+is the angle of this sum:
 \[
-    \Delta\phi[k]
-    = \arg\!\left(C[k]\right)
-    = \arg\!\left(X_2[k]\right)-\arg\!\left(X_1[k]\right).
+    \Delta\phi = \arg\!\left(C\right).
 \]
-The program repeats this calculation for several buffers and averages the
-results. For \(M\) buffers, the average is
-\[
-    \overline{C}
-    = \frac{1}{M}\sum_{m=1}^{M}
-      X_{2,m}[k_m]X_{1,m}^{*}[k_m],
-\]
-The phase estimate is the angle of this average. Averaging helps reduce noise.
+Summing the complex products, rather than averaging angles, gives more weight
+to strong samples and reduces the effect of noise. A capture with fewer than
+50 valid samples is ignored.
 
-At startup, the program averages 50 measurements to get a calibration value.
-During operation, it averages 10 measurements at a time, removes the
-calibration offset and smooths the phase estimate. It then uses the wavelength
-and antenna spacing to calculate the angle. If the result is outside the
-valid range for the inverse sine, the program reports that the angle is out
-of range.
+At startup, the program averages 30 valid captures to get a calibration value.
+During operation, it removes this offset from each measurement. It then uses
+the wavelength and the antenna spacing, entered by the user, to calculate the
+angle. If no angle is compatible with the measured phase, the program reports
+that the angle is out of range.
 
 \subsection{Effect of antenna spacing}
 
-At \(2.437~\mathrm{GHz}\), the wavelength is about \(0.123~\mathrm{m}\). The
-program uses an antenna spacing of \(0.0615~\mathrm{m}\), about half a
-wavelength (\texttt{decode.py}). A larger spacing gives a larger phase
+At \(2.442~\mathrm{GHz}\), the wavelength is about \(0.123~\mathrm{m}\). The
+program asks for the antenna spacing at startup (\texttt{decode\_V2.py}); we
+use about half a wavelength, \(0.0615~\mathrm{m}\). A larger spacing gives a larger phase
 change for the same change in angle, which can make the measurement more
 sensitive. But if the spacing is too large, different angles can give the
 same measured phase. This makes the angle unclear. A spacing no greater than
@@ -90,59 +84,51 @@ direction.
 
 \subsection{From phase difference to angle: implementation}
 
-The angle is obtained in four steps (\texttt{decode.py}).
+The angle is obtained in three steps (\texttt{decode\_V2.py}).
 
-\paragraph{1. Phase of the tone on both channels.}
-Both channels are windowed and transformed by FFT. The bin \(k\) with the
-most power in the expected band (around the tone at \(+200~\mathrm{kHz}\)) is
-selected. The product \(X_2[k]X_1^{*}[k]\) cancels the phase common to both
-channels and keeps only their difference. The products are accumulated over
-several buffers:
+\paragraph{1. Phase of the signal on both channels.}
+The samples where the signal is present are selected with a power threshold.
+The product \(x_2 x_1^{*}\) cancels the phase common to both channels and
+keeps only their difference:
 
 \begin{verbatim}
-X1 = np.fft.fft(x1 * window)
-X2 = np.fft.fft(x2 * window)
-k = np.argmax((np.abs(X1)**2 + np.abs(X2)**2) * band)
-acc += X2[k] * np.conj(X1[k])
+p = np.abs(x1)**2 + np.abs(x2)**2
+mask = p > SEUIL**2
+z = np.sum(x2[mask] * np.conj(x1[mask]))
 \end{verbatim}
-
-The result is normalised (\texttt{acc / abs(acc)}), so only the phase is kept.
-Averaging the complex products, rather than the angles, avoids errors when the
-phase wraps around \(\pm180^\circ\).
 
 \paragraph{2. Calibration.}
 The cables and receive chains add a fixed phase offset between the channels.
-At startup, 50 measurements are averaged with the source at broadside
-(\(\theta=0\)). This offset is then removed from every measurement by
-multiplying by its complex conjugate:
+At startup, 30 valid captures are normalised to unit vectors and averaged,
+with the source at broadside (\(\theta=0\)). The offset is then removed from
+every measurement by multiplying by its complex conjugate:
 
 \begin{verbatim}
-cal, vmax = measure(50)
-ph = ph * np.conj(cal)
+unit.append(z / abs(z))
+cal = np.mean(unit)
+cal = cal / abs(cal)
+zc = z * np.conj(cal)
+dphi = math.atan2(zc.imag, zc.real)
 \end{verbatim}
 
-\paragraph{3. Smoothing.}
-An exponential filter (\texttt{SMOOTH = 0.7}) is applied to the complex
-phasor, not to the angle, so the estimate stays stable without jumping at
-\(\pm180^\circ\):
+Averaging unit vectors, rather than angles, avoids errors when the phase wraps
+around \(\pm180^\circ\).
 
-\begin{verbatim}
-smooth = SMOOTH * smooth + (1 - SMOOTH) * ph
-dphi = np.angle(smooth)
-\end{verbatim}
-
-\paragraph{4. Angle computation.}
+\paragraph{3. Angle computation.}
 The phase difference is converted to an angle with
-\(\theta=\arcsin\!\left(\Delta\phi\,\lambda/(2\pi d)\right)\). If the argument
-of the arcsine has an absolute value above 1, no real angle matches the
-measured phase, and the program reports it as out of range:
+\(\theta=\arcsin\!\left(\Delta\phi\,\lambda/(2\pi d)\right)\). The measured
+phase is known only modulo \(2\pi\), so the program tests the candidates
+\(\Delta\phi+2\pi n\) and keeps the first one whose arcsine argument has an
+absolute value of at most 1.15. This small tolerance accounts for noise and
+calibration errors. If no candidate is valid, the program reports that the
+angle is out of range:
 
 \begin{verbatim}
-s = dphi * LAMBDA / (2 * np.pi * D)
-if abs(s) > 1:
-    print("out of range")
-else:
-    angle = np.degrees(np.arcsin(s))
+for n in range(-2, 5):
+    c = (dphi + 2 * math.pi * n) / (k * D)
+    if abs(c) <= 1.15:
+        angle = math.degrees(math.asin(max(-1.0, min(1.0, c))))
+        break
 \end{verbatim}
 
 With \(d=\lambda/2\), the argument simplifies to \(\Delta\phi/\pi\). A phase
@@ -152,6 +138,6 @@ of \(0^\circ\) gives \(0^\circ\), \(90^\circ\) gives \(30^\circ\), and
 \subsection{Results}
 
 The two-channel program successfully estimates the direction of arrival: the
-angle displayed by \texttt{decode.py} follows the position of the source and
+angle displayed by \texttt{decode\_V2.py} follows the position of the source and
 changes when the source is moved. A live demonstration will be given during
 the presentation.
