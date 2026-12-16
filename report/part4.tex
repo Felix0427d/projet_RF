@@ -1,135 +1,322 @@
+\subsection{Objective}
 
-\section{Antenna Design}
+The objective of this phase is to design and simulate a microstrip antenna
+for the 2.4~GHz Wi-Fi band, which extends from 2.400 to 2.4835~GHz.
+The centre frequency is \(f_0=2.44175~\mathrm{GHz}\). A \(1\times2\)
+array of rectangular patch antennas is selected to obtain a compromise
+between compact dimensions, gain and manufacturing simplicity.
 
-This section presents the design and simulation of an antenna
-operating in the 2.4 GHz Wi-Fi frequency band. The antenna
-is designed and optimized using \href{https://www.emerge-software.com}
-{EMerge}, a 3D electromagnetic simulation software.
+The antenna should be matched to a 50~\(\Omega\) source, provide
+\(S_{11}\leq-10~\mathrm{dB}\) over the complete Wi-Fi band, a VSWR lower
+than 2, and a directional radiation pattern.
 
-The objective is to achieve a compromise between antenna gain,
-bandwidth, radiation efficiency, and physical dimensions.
+\subsection{Analytical design of the rectangular patch}
 
-The target specifications are summarized in
-Table~\ref{tab:antenna-specifications}.
+The antenna is built on an FR-4 substrate of thickness \(h=1.6~\mathrm{mm}\)
+and relative permittivity \(\varepsilon_r=4.3\). The patch width is estimated
+with the transmission-line model:
+\begin{equation}
+W=\frac{c}{2f_0}\sqrt{\frac{2}{\varepsilon_r+1}}.
+\end{equation}
+With \(c\approx3\times10^8~\mathrm{m/s}\), this gives
+\[
+W\approx37.71~\mathrm{mm}.
+\]
+
+Part of the electromagnetic field propagates in the air and part in the
+dielectric substrate. The effective relative permittivity is therefore
+approximated by
+\begin{equation}
+\varepsilon_{\mathrm{eff}}=
+\frac{\varepsilon_r+1}{2}
++\frac{\varepsilon_r-1}{2}
+\left(1+\frac{12h}{W}\right)^{-1/2}.
+\end{equation}
+For the selected substrate, \(\varepsilon_{\mathrm{eff}}\approx3.99\).
+
+The edge extension caused by fringing fields is estimated by
+\begin{equation}
+\frac{\Delta L}{h}=0.412
+\frac{(\varepsilon_{\mathrm{eff}}+0.3)
+(W/h+0.264)}
+{(\varepsilon_{\mathrm{eff}}-0.258)(W/h+0.8)},
+\end{equation}
+which gives \(\Delta L\approx0.74~\mathrm{mm}\). The physical resonant length
+is then
+\begin{equation}
+L=\frac{c}{2f_0\sqrt{\varepsilon_{\mathrm{eff}}}}-2\Delta L.
+\end{equation}
+
+The analytical calculation gives a theoretical length
+\[
+L\approx29.24~\mathrm{mm}.
+\]
+The final EMerge model uses a length of \(28.60~\mathrm{mm}\). This difference
+is small and may be attributed to the approximations of the analytical model,
+the presence of the inset and feed network, and the finite substrate
+dimensions.
+
+\subsection{Patch array geometry}
+
+The two patches are fed symmetrically by a common microstrip T-junction.
+The centre-to-centre spacing is chosen close to half a free-space wavelength:
+\begin{equation}
+d\approx\frac{\lambda_0}{2}
+=\frac{c}{2f_0}.
+\end{equation}
+At \(2.44175~\mathrm{GHz}\), this gives \(d\approx61.39~\mathrm{mm}\).
+The simulated spacing is \(61.0~\mathrm{mm}\).
+
+The 50~\(\Omega\) feed line has a width of \(3.0~\mathrm{mm}\). It is
+connected to the two patches through sections intended to act as
+70.7~\(\Omega\) transformers, with a width of \(1.6~\mathrm{mm}\) and a
+length of \(17~\mathrm{mm}\). The inset depth and gap are \(10~\mathrm{mm}\)
+and \(1~\mathrm{mm}\), respectively.
 
 \begin{table}[htbp]
     \centering
-    \caption{Target antenna specifications}
-    \label{tab:antenna-specifications}
-    \begin{tabular}{|l|l|}
+    \caption{Dimensions used in the EMerge model}
+    \label{tab:emerge-dimensions}
+    \begin{tabular}{lc}
         \hline
-        \textbf{Specification} & \textbf{Target value} \\
+        \textbf{Parameter} & \textbf{Model value} \\
         \hline
-        Frequency band & 2.400--2.4835 GHz \\
-        \hline
-        Center frequency & 2.45 GHz \\
-        \hline
-        Antenna type & Microstrip patch / patch array \\
-        \hline
-        Substrate material & FR-4 (initial choice) \\
-        \hline
-        Relative permittivity & $\varepsilon_r \approx 4.4$ \\
-        \hline
-        Substrate thickness & 1.6 mm \\
-        \hline
-        Input impedance & 50 $\Omega$ \\
-        \hline
-        Polarization & Linear \\
-        \hline
-        Impedance bandwidth & $\geq 83.5$ MHz \\
-        \hline
-        Return loss ($S_{11}$) & $\leq -10$ dB \\
-        \hline
-        VSWR & $\leq 2$ \\
-        \hline
-        Realized gain (single patch) & $\geq 5$ dBi \\
-        \hline
-        Realized gain (2$\times$2 array) & $\geq 9$ dBi \\
-        \hline
-        Radiation efficiency & $\geq 70\%$ \\
-        \hline
-        Radiation pattern & Directional (broadside) \\
-        \hline
-        Feeding technique & 50 $\Omega$ microstrip line \\
-        \hline
-        Antenna dimensions & To be optimized \\
+        Substrate & FR-4, \(\varepsilon_r=4.3\) \\
+        Substrate thickness & 1.6~mm \\
+        PCB dimensions & \(140\times110~\mathrm{mm}\) \\
+        Patch width \(W\) & 37.71~mm \\
+        Patch length \(L\) & 28.60~mm \\
+        Centre-to-centre spacing & 61.0~mm \\
+        50~\(\Omega\) feed width & 3.0~mm \\
+        70.7~\(\Omega\) transformer width & 1.6~mm \\
+        Transformer length & 17~mm \\
+        Inset depth / gap & 10~mm / 1~mm \\
         \hline
     \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\linewidth]
+    {picture/wifi_patch_array_1x2_geometry.png}
+    \caption{Top copper layout used in the EMerge model.
+    The continuous ground plane is located on the opposite face of the PCB.}
+    \label{fig:antenna-layout}
+\end{figure}
 
-\subsection{Analytical design of the rectangular patch}
+\subsection{Motivation and effect of the \(2\times1\) array}
 
-The antenna is designed using the classical transmission-line model
-for a rectangular microstrip patch antenna. The design frequency is
-$f_0=2.45~\mathrm{GHz}$, with an FR-4 substrate characterized by
-$\varepsilon_r=4.3$ and $h=1.6~\mathrm{mm}$.
+The \(2\times1\) array uses two patch elements fed by a common network. It
+was selected to increase the antenna directivity and gain compared with a
+single patch, while keeping the design relatively simple. With a symmetric
+feed, the fields from the two elements are intended to add constructively in
+the broadside direction, producing a more directional radiation pattern.
 
-The width of the patch is first calculated using
+The array also requires more substrate area and a feed network, and coupling
+between the elements can affect the input matching and bandwidth. The
+simulations in this report evaluate the array; a single-patch reference was
+not simulated, so the improvement over one patch has not been quantified.
+
+\subsection{EMerge simulation methodology}
+
+The geometry was built in Python and solved with EMerge using the finite
+element method. The substrate, copper patches and feed network were included
+in the model. Copper and ground were considered perfect electric conductors
+(PEC).
+
+A 50~\(\Omega\) lumped port excites the common feed. The PCB is surrounded
+by a 130~mm-radius air sphere with an absorbing boundary to represent open
+space. The mesh is refined to 2~mm on the copper and 0.8~mm at the port.
+
+The input reflection was swept from 2.30 to 2.60~GHz at 31 frequency points.
+The field and radiation cuts were evaluated at 2.44175~GHz. The azimuth cut
+is in the \(XY\) plane (\(\theta=90^\circ\)), while the elevation cut is in
+the \(XZ\) plane (\(\phi=0^\circ\)).
+
+\subsection{Input matching}
+
+The reflection coefficient is evaluated using
 \begin{equation}
-W = \frac{c}{2f_0}
-\sqrt{\frac{2}{\varepsilon_r+1}},
+S_{11,\mathrm{dB}}=20\log_{10}\left|S_{11}\right|.
 \end{equation}
-where $c$ is the speed of light. This gives
-\[
-W \approx 37.6~\mathrm{mm}.
-\]
-
-Because part of the electromagnetic field propagates in the air and
-part in the dielectric, the effective relative permittivity is
-approximated by
+The simulated minimum is \(-15.56~\mathrm{dB}\) at 2.46~GHz, so the antenna
+is well matched around this frequency. This value corresponds to a reflected
+power of approximately
 \begin{equation}
-\varepsilon_{\mathrm{eff}} =
-\frac{\varepsilon_r+1}{2}
-+
-\frac{\varepsilon_r-1}{2}
-\left(1+\frac{12h}{W}\right)^{-1/2}.
+\left|S_{11}\right|^2
+=10^{-15.56/10}\approx0.0278,
 \end{equation}
+or about 2.8\% of the incident power.
 
-The effective length of the patch is then
+Linear interpolation between the simulation points gives an estimated
+\(-10~\mathrm{dB}\) bandwidth from 2.440 to 2.471~GHz, corresponding to
+approximately 31~MHz. This bandwidth is narrower than the complete Wi-Fi
+band of 83.5~MHz. Consequently, the current geometry only partially covers
+the required frequency band.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\linewidth]
+    {picture/wifi_patch_array_1x2_s11.png}
+    \caption{Simulated \(S_{11}\). The green region marks the 2.4~GHz Wi-Fi
+    band and the red line marks the \(-10~\mathrm{dB}\) criterion.}
+    \label{fig:s11-array}
+\end{figure}
+
+The Smith chart confirms that the reflection coefficient approaches the
+centre of the Smith chart near the frequency of minimum reflection.
+The VSWR is calculated from
 \begin{equation}
-L_{\mathrm{eff}} =
-\frac{c}{2f_0\sqrt{\varepsilon_{\mathrm{eff}}}}.
+\mathrm{VSWR}=\frac{1+\left|S_{11}\right|}
+{1-\left|S_{11}\right|}.
 \end{equation}
+At the sampled minimum, it is approximately 1.40, which is lower than the
+target value of 2.
 
-The fringing fields increase the electrical length of the patch. The
-correction is estimated with
-\begin{equation}
-\frac{\Delta L}{h}
-=
-0.412
-\frac{(\varepsilon_{\mathrm{eff}}+0.3)
-\left(\frac{W}{h}+0.264\right)}
-{(\varepsilon_{\mathrm{eff}}-0.258)
-\left(\frac{W}{h}+0.8\right)}.
-\end{equation}
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {picture/wifi_patch_array_1x2_smith.png}
+        \caption{Simulated reflection coefficient on a Smith chart.}
+        \label{fig:smith-array}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {picture/wifi_patch_array_1x2_vswr.png}
+        \caption{VSWR over the simulated frequency range.}
+        \label{fig:vswr-array}
+    \end{minipage}
+\end{figure}
 
-Consequently, the physical length is
-\begin{equation}
-L = L_{\mathrm{eff}} - 2\Delta L.
-\end{equation}
+\subsection{Radiation pattern}
 
-For the selected substrate, the analytical calculation gives
-\[
-W \approx 37.6~\mathrm{mm},
-\qquad
-L \approx 29.2~\mathrm{mm}.
-\]
-These values are close to the dimensions used in the simulation:
-$W=37.71~\mathrm{mm}$ and $L=29.24~\mathrm{mm}$.
+The radiation patterns are simulated at 2.44175~GHz. In the elevation cut,
+the main lobe is located in the \(+Z\) direction, above the PCB. This
+broadside radiation is consistent with the operation of a patch antenna.
 
-\subsubsection{reseau}
-For the two-element array, the spacing is chosen close to half a
-wavelength in free space:
-\begin{equation}
-\lambda_0 = \frac{c}{f_0},
-\qquad
-d \approx \frac{\lambda_0}{2}.
-\end{equation}
+In the azimuth cut, two main lobes are observed in the \(\pm Y\) directions.
+The radiation is lower along \(\pm X\). The plotted patterns are limited
+to a \(-25~\mathrm{dBi}\) floor.
 
-At $2.45~\mathrm{GHz}$, $\lambda_0 \approx 122.4~\mathrm{mm}$,
-which gives $d \approx 61.2~\mathrm{mm}$. This explains the value
-$d=61~\mathrm{mm}$ used in the simulation.
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {picture/wifi_patch_array_1x2_azimuth.png}
+        \caption{Azimuth gain pattern in the \(XY\) plane,
+        \(\theta=90^\circ\).}
+        \label{fig:azimuth-array}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]
+        {picture/wifi_patch_array_1x2_elevation.png}
+        \caption{Elevation gain pattern in the \(XZ\) plane,
+        \(\phi=0^\circ\).}
+        \label{fig:elevation-array}
+    \end{minipage}
+\end{figure}
 
-\subsection{simulation methoddology}
-Like we said before we use EMerge to simulate the antenna. The simulation process involves several steps, including geometry creation, material assignment, meshing, and solving the electromagnetic fields. The software uses the finite element method (FEM) to solve Maxwell's equations and predict the antenna's performance.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {picture/wifi_patch_array_1x2_3d_pattern.png}
+    \caption{Three-dimensional simulated radiation pattern of the
+    \(1\times2\) patch array.}
+    \label{fig:3d-pattern-array}
+\end{figure}
+
+\subsection{Manufacturing}
+
+The PCB was isolation-milled on the ECAM Cubiko machine using a
+0.3~mm V-bit. The copper thickness is 35~\(\mu\)m. The CNC setup is shown
+in Figure~\ref{fig:cnc-setup}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.62\linewidth]
+    {picture/picture_of_cnc_simulation.png}
+    \caption{CNC setup used for the manufacturing of the antenna prototype.}
+    \label{fig:cnc-setup}
+\end{figure}
+
+No RF measurement was performed on the fabricated prototype. Therefore,
+the presented results are simulation results. Manufacturing tolerances,
+the connector, soldering, copper edge quality and the real permittivity
+and losses of the FR-4 substrate may cause differences between simulation
+and measurement.
+
+\subsection{Discussion and comparison with the specifications}
+
+The final design has a very good match near 2.46~GHz, as shown by
+\(S_{11}=-15.56~\mathrm{dB}\) and VSWR~\(\approx1.40\). However, the
+estimated \(-10~\mathrm{dB}\) bandwidth is only 31~MHz, compared with the
+83.5~MHz required to cover the complete 2.400--2.4835~GHz band.
+
+The main discrepancy between the analytical and simulated dimensions is
+the patch length: 29.24~mm is obtained analytically, while 28.60~mm is
+used in the final model. This is explained by the simplified assumptions
+of the analytical transmission-line model and by the coupling introduced
+by the feeding network and the second patch.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparison between target specifications and simulated results}
+    \label{tab:antenna-results}
+    \begin{tabular}{|l|c|c|c|}
+        \hline
+        \textbf{Parameter} & \textbf{Target} & \textbf{Result} &
+        \textbf{Status} \\
+        \hline
+        Centre frequency & 2.44175~GHz & 2.46~GHz minimum \(S_{11}\) &
+        Close \\
+        \hline
+        Impedance bandwidth & 83.5~MHz & Approx. 31~MHz &
+        Not achieved \\
+        \hline
+        Return loss & \(\leq-10~\mathrm{dB}\) &
+        \(-15.56~\mathrm{dB}\) & Achieved locally \\
+        \hline
+        VSWR & \(\leq2\) & 1.40 & Achieved \\
+        \hline
+        Radiation direction & Broadside & \(+Z\) main lobe &
+        Achieved \\
+        \hline
+        Fabricated prototype & Required & Manufactured &
+        No RF measurement \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Conclusions and possible improvements}
+
+The simulated \(1\times2\) patch antenna provides a good impedance match
+near 2.46~GHz and a directional broadside radiation pattern. The VSWR is
+below 2 and the \(S_{11}\) minimum reaches \(-15.56~\mathrm{dB}\).
+
+Nevertheless, the antenna does not cover the full Wi-Fi band with the
+current \(-10~\mathrm{dB}\) bandwidth. Future work should optimize the
+patch length and width, the inset depth and the dimensions of the T-junction
+transformers. Adding or reducing substrate thickness or using a low-loss
+substrate could also improve the bandwidth and efficiency.
+
+Finally, RF measurements with a vector network analyser would allow the
+simulation to be compared with the fabricated prototype. Radiation-pattern,
+gain and efficiency measurements should then be performed to confirm the
+complete antenna performance.
+
+A complementary reception test should compare the antenna with a broadband
+reference antenna over a frequency sweep, typically from \(1.5\) to
+\(3~\mathrm{GHz}\). The reference antenna should first be used to establish a
+baseline; the Wi-Fi antenna should then receive the same signal under the same
+conditions. If two versions of the designed antenna are available, they should
+also be tested in the same setup. Comparing the received level as a function
+of frequency would show how the antennas behave across the Wi-Fi band and
+help identify the frequency limits of the design. These measurements remain
+to be performed and are not included in the simulated results above.
